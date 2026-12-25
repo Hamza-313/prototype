@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>DataDoctor PK — Data Quality Assessment &amp; Automated Cleaning</title>
+  <meta name="description" content="DataDoctor PK — AI-assisted data quality assessment and automated data cleaning. Upload a CSV or Excel dataset, get a Data Quality Score, review cleaning recommendations, and download the cleaned data and PDF report.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar" aria-label="Main navigation">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">+</span>
+    <div class="brand-text">
+      <strong>DataDoctor PK</strong>
+      <small>AI Data Quality &amp; Cleaning</small>
+    </div>
+  </div>
+  <nav class="side-nav">
+    <button type="button" class="side-link active" data-target="overviewSection"><span class="side-icon">⌂</span><span class="side-label">Overview</span></button>
+    <button type="button" class="side-link" data-target="uploadSection"><span class="side-icon">⬆</span><span class="side-label">Upload &amp; Check</span></button>
+    <button type="button" class="side-link" data-target="issuesSection"><span class="side-icon">◎</span><span class="side-label">Issues</span></button>
+    <button type="button" class="side-link" data-target="cleaningSection"><span class="side-icon">✦</span><span class="side-label">Cleaning</span></button>
+    <button type="button" class="side-link" data-target="anomalySection"><span class="side-icon">⚠</span><span class="side-label">Anomaly Review</span></button>
+    <button type="button" class="side-link" id="sideHistoryBtn"><span class="side-icon">◷</span><span class="side-label">History</span></button>
+    <button type="button" class="side-link" data-target="reportsSection"><span class="side-icon">▤</span><span class="side-label">Reports</span></button>
+  </nav>
+  <div class="side-spacer"></div>
+  <span id="authArea" class="side-auth"></span>
+</aside>
+<div class="main-wrap">
+<main class="main-content pb-5">
+  <!-- Home / upload (SRS 4.1.1, 4.1.2) -->
+  <section class="hero" id="overviewSection">
+    <div class="hero-top">
+      <div>
+        <span class="eyebrow">Final Year Project · AI-Assisted Data Quality</span>
+        <h1>Messy data in. <span class="grad">Clean data out.</span></h1>
+        <p>AI-assisted data quality assessment &amp; automated cleaning — upload a dataset,
+           get a 0–100 Data Quality Score, and approve every fix before anything changes.
+           Your original file is never modified.</p>
+      </div>
+      <button id="historyBtn" class="btn btn-light hero-history" type="button">◷ History</button>
+    </div>
+
+    <ol class="steps" aria-label="Workflow">
+      <li><span>1</span> Upload</li>
+      <li><span>2</span> See Score</li>
+      <li><span>3</span> Pick Fixes</li>
+      <li><span>4</span> Download</li>
+    </ol>
+
+    <div id="uploadSection">
+    <div id="dropZone" class="drop-zone" tabindex="0" role="button"
+         aria-label="Upload a CSV or Excel dataset">
+      <div class="drop-line">
+        <div class="drop-icon" aria-hidden="true">⇪</div>
+        <div class="drop-text">
+          <p class="drop-title">Drag &amp; drop your dataset here</p>
+          <p class="drop-meta">Supported formats: <strong>CSV</strong>, <strong>Excel (.xlsx)</strong>
+             · Maximum file size: <strong>10 MB</strong></p>
+        </div>
+        <div class="drop-actions">
+          <button id="sampleBtn" class="btn btn-outline-secondary" type="button">Try sample</button>
+          <label class="btn btn-cta" for="fileInput">Choose a file</label>
+          <input id="fileInput" type="file" accept=".csv,.xlsx" hidden>
+        </div>
+      </div>
+      <div id="uploadProgress" class="upload-progress" hidden>
+        <div class="upload-progress-label">
+          <span id="uploadProgressText">Uploading…</span>
+          <span id="uploadProgressPct">0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-label="Upload progress"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="uploadProgressBarWrap">
+          <div id="uploadProgressBar" class="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+    </div>
+    <div class="feature-pills" aria-hidden="true">
+      <span>✓ Missing values</span><span>✓ Duplicates</span><span>✓ Invalid formats</span>
+      <span>✓ Outliers &amp; anomalies</span><span>✓ Quality score /100</span><span>✓ PDF report</span>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- KPI cards: real totals from stored analysis -->
+  <section class="kpi-row" aria-label="Dashboard statistics">
+    <div class="kpi-card"><div class="kpi-icon kpi-violet">▦</div>
+      <div><div class="kpi-value" id="kpiDatasets">0</div><div class="kpi-label">Datasets Checked</div></div></div>
+    <div class="kpi-card"><div class="kpi-icon kpi-teal">☰</div>
+      <div><div class="kpi-value" id="kpiRows">0</div><div class="kpi-label">Rows Processed</div></div></div>
+    <div class="kpi-card"><div class="kpi-icon kpi-amber">!</div>
+      <div><div class="kpi-value" id="kpiIssues">0</div><div class="kpi-label">Issues Found</div></div></div>
+    <div class="kpi-card"><div class="kpi-icon kpi-pink">✦</div>
+      <div><div class="kpi-value" id="kpiFixes">0</div><div class="kpi-label">Fixes Applied</div></div></div>
+  </section>
+
+  <!-- Results -->
+  <section id="results" hidden>
+    <div class="d-flex flex-wrap align-items-end justify-content-between mt-4">
+      <div>
+        <h2 id="datasetName" class="mb-1"></h2>
+        <p id="datasetMeta" class="text-muted mb-0"></p>
+      </div>
+      <div class="download-actions" id="reportsSection">
+        <a id="reportBtn" class="btn btn-outline-primary" href="#" download>Download PDF report</a>
+        <a id="cleanedCsvBtn" class="btn btn-success disabled" href="#" download aria-disabled="true">Cleaned CSV</a>
+        <a id="cleanedXlsxBtn" class="btn btn-outline-success disabled" href="#" download aria-disabled="true">Cleaned Excel</a>
+      </div>
+    </div>
+
+    <!-- Quality dashboard (SRS 4.1.4) -->
+    <div class="row g-3 mt-2">
+      <div class="col-md-4">
+        <div class="card-panel score-card">
+          <div class="gauges">
+            <div class="gauge-box">
+              <h3>Data Quality Score</h3>
+              <div class="semi-gauge">
+                <svg viewBox="0 0 150 86" aria-hidden="true">
+                  <path d="M13 80 A62 62 0 0 1 137 80" fill="none" stroke="#e5e0f5" stroke-width="16" stroke-linecap="round"/>
+                  <path id="scoreGaugeArc" d="M13 80 A62 62 0 0 1 137 80" fill="none" stroke="#14b8a6" stroke-width="16" stroke-linecap="round" stroke-dasharray="195" stroke-dashoffset="195"/>
+                </svg>
+                <div class="gauge-value"><span id="scoreValue">–</span></div>
+              </div>
+              <p id="scoreGrade" class="score-grade"></p>
+            </div>
+            <div class="gauge-box">
+              <h3>Issues Resolved</h3>
+              <div class="semi-gauge">
+                <svg viewBox="0 0 150 86" aria-hidden="true">
+                  <path d="M13 80 A62 62 0 0 1 137 80" fill="none" stroke="#e5e0f5" stroke-width="16" stroke-linecap="round"/>
+                  <path id="resolvedGaugeArc" d="M13 80 A62 62 0 0 1 137 80" fill="none" stroke="#f59e0b" stroke-width="16" stroke-linecap="round" stroke-dasharray="195" stroke-dashoffset="195"/>
+                </svg>
+                <div class="gauge-value"><span id="resolvedValue">0%</span></div>
+              </div>
+              <p id="resolvedNote" class="score-grade">Apply fixes to resolve issues</p>
+            </div>
+          </div>
+          <div id="dimensionBars"></div>
+          <details class="score-explain">
+            <summary>How was this score calculated?</summary>
+            <ul id="scoreExplanation"></ul>
+          </details>
+        </div>
+      </div>
+      <div class="col-md-8">
+        <div class="row g-3" id="kpiCards"></div>
+        <div class="row g-3 mt-0">
+          <div class="col-lg-6"><div class="card-panel"><h3>Missing values by column</h3><div id="missingChart" class="chart"></div></div></div>
+          <div class="col-lg-6"><div class="card-panel"><h3>Issues by type</h3><div id="issueChart" class="chart"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preview (SRS 4.1.3) -->
+    <div class="card-panel mt-3">
+      <div class="table-head">
+        <h3 class="mb-0">Dataset preview</h3>
+        <input id="previewSearch" class="form-control table-search" type="search"
+               placeholder="⌕ Search rows…" aria-label="Search dataset preview rows">
+      </div>
+      <div class="table-responsive"><table class="table table-sm table-striped" id="previewTable"></table></div>
+      <div class="table-pager">
+        <span id="previewPageInfo" class="text-muted small"></span>
+        <span class="pager-btns">
+          <button id="previewPrev" class="btn btn-sm btn-outline-secondary" type="button">‹ Prev</button>
+          <span id="previewPageNums"></span>
+          <button id="previewNext" class="btn btn-sm btn-outline-secondary" type="button">Next ›</button>
+        </span>
+      </div>
+    </div>
+
+    <!-- Profiling -->
+    <div class="card-panel mt-3">
+      <h3>Column profile</h3>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle" id="profileTable">
+          <thead><tr>
+            <th>Column</th><th>Type</th><th>Missing</th><th>Unique</th>
+            <th>Mean</th><th>Median</th><th>Min</th><th>Max</th><th>Std dev</th><th>Top values</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Issues + recommendations (SRS 4.1.5) -->
+    <div class="row g-3 mt-0">
+      <div class="col-lg-5" id="issuesSection">
+        <div class="card-panel h-100">
+          <h3>Detected issues</h3>
+          <ul id="issueList" class="issue-list"></ul>
+        </div>
+      </div>
+      <div class="col-lg-7" id="cleaningSection">
+        <div class="card-panel h-100">
+          <div class="d-flex justify-content-between align-items-center">
+            <h3 class="mb-0">Cleaning recommendations</h3>
+            <button id="selectAllBtn" class="btn btn-link btn-sm" type="button">Select all</button>
+          </div>
+          <p class="text-muted">AI-assisted suggestions based on the detected issues.
+             Review each one — nothing is applied until you approve it.</p>
+          <div id="recommendationList"></div>
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <button id="previewBtn" class="btn btn-outline-primary" type="button">
+              Preview cleaning first
+            </button>
+            <button id="cleanBtn" class="btn btn-primary" type="button">
+              Apply selected cleaning operations
+            </button>
+          </div>
+          <div id="cleaningPreview" class="mt-3" hidden></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Anomaly review: retain by default, remove only on approval -->
+    <section id="anomalySection" class="card-panel mt-3" hidden>
+      <h3>Review flagged anomalous records</h3>
+      <p class="text-muted">Isolation Forest flagged these records as unusual.
+         <strong>They are kept unless you approve removal.</strong>
+         Tick only the records you want to remove; everything unticked is retained.</p>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle" id="anomalyTable"></table>
+      </div>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <button id="removeAnomaliesBtn" class="btn btn-danger" type="button" disabled>
+          Remove selected anomalies
+        </button>
+        <button id="retainAllBtn" class="btn btn-outline-secondary" type="button">
+          Retain all (keep everything)
+        </button>
+        <span id="anomalySelectionNote" class="text-muted small"></span>
+      </div>
+    </section>
+
+    <!-- Before / after + cleaned preview (SRS 4.1.6, 4.1.7) -->
+    <section id="cleanedSection" hidden>
+      <div class="card-panel mt-3">
+        <h3>Before &amp; after cleaning</h3>
+        <div id="comparison" class="comparison"></div>
+        <h4 class="mt-4">What was done</h4>
+        <ul id="appliedList"></ul>
+      </div>
+      <div class="card-panel mt-3">
+        <div class="table-head">
+          <h3 class="mb-0">Cleaned dataset preview</h3>
+          <input id="cleanedSearch" class="form-control table-search" type="search"
+                 placeholder="⌕ Search rows…" aria-label="Search cleaned dataset rows">
+        </div>
+        <div class="table-responsive"><table class="table table-sm table-striped" id="cleanedTable"></table></div>
+        <div class="table-pager">
+          <span id="cleanedPageInfo" class="text-muted small"></span>
+          <span class="pager-btns">
+            <button id="cleanedPrev" class="btn btn-sm btn-outline-secondary" type="button">‹ Prev</button>
+            <span id="cleanedPageNums"></span>
+            <button id="cleanedNext" class="btn btn-sm btn-outline-secondary" type="button">Next ›</button>
+          </span>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- History -->
+  <section id="historySection" class="card-panel mt-4" hidden>
+    <h3>Your saved history</h3>
+    <p id="historyNote" class="text-muted"></p>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle" id="historyTable">
+        <thead><tr><th>File</th><th>Rows</th><th>Columns</th><th>Score</th><th>Uploaded</th><th>Cleaned</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div id="toastArea" class="toast-area" aria-live="polite"></div>
+
+<dialog id="confirmDialog" class="auth-dialog confirm-dialog" aria-labelledby="confirmTitle">
+  <h3 id="confirmTitle">Apply selected cleaning?</h3>
+  <p id="confirmText" class="text-muted"></p>
+  <div class="d-flex gap-2 mt-3">
+    <button id="confirmYes" class="btn btn-primary flex-grow-1" type="button">Apply fixes</button>
+    <button id="confirmNo" class="btn btn-outline-secondary" type="button">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="authDialog" class="auth-dialog" aria-labelledby="authTitle">
+  <form id="authForm" method="dialog">
+    <h3 id="authTitle">Log in to save your history</h3>
+    <p class="text-muted">DataDoctor PK works without an account. Log in only if you
+       want your past checks saved to your history.</p>
+    <div id="nameField" class="mb-3" hidden>
+      <label class="form-label" for="authName">Your name</label>
+      <input id="authName" class="form-control" type="text" autocomplete="name">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="authEmail">Email</label>
+      <input id="authEmail" class="form-control" type="email" autocomplete="email" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="authPassword">Password</label>
+      <input id="authPassword" class="form-control" type="password"
+             autocomplete="current-password" minlength="8" required>
+      <div class="form-text">At least 8 characters. Stored only as a secure hash.</div>
+    </div>
+    <div id="authError" class="status error" role="alert"></div>
+    <div class="d-flex gap-2 mt-2">
+      <button id="authSubmit" class="btn btn-primary flex-grow-1" type="submit">Log in</button>
+      <button id="authCancel" class="btn btn-outline-secondary" type="button">Continue as guest</button>
+    </div>
+    <p class="text-center mt-3 mb-0">
+      <button id="authToggle" class="btn btn-link btn-sm" type="button">New here? Create an account</button>
+    </p>
+  </form>
+</dialog>
+
+<footer class="main-content pb-4 text-muted small">
+  <strong>DataDoctor PK</strong> by Hamza Naeem — uploaded files stay on this server, are never shared with external
+  services, and can be deleted from History at any time. The original upload is
+  always preserved unchanged.
+</footer>
+</div>
+</div>
+</body>
+</html>

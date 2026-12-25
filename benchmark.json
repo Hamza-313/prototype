@@ -1,0 +1,18 @@
+{
+  "dataset": {
+    "rows": 10000,
+    "columns": 20
+  },
+  "timings_seconds": {
+    "load_csv": 0.055,
+    "profile_and_assess": 2.461,
+    "cleaning_preview": 0.941,
+    "apply_cleaning": 0.88,
+    "export_cleaned_csv": 0.079
+  },
+  "total_seconds": 4.416,
+  "peak_memory_mb": 191.9,
+  "score_before": 91.35,
+  "score_after": 100.0,
+  "rows_after_cleaning": 9950
+}

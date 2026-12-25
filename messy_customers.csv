@@ -1,0 +1,25 @@
+customer_id,name,email,phone,city,age,monthly_income,join_date
+1,Ali Raza,ali.raza@example.com,03001234567,Lahore,28,85000,2023-01-15
+2,Sara Khan,sara.khan@example.com,03219876543, Karachi ,34,120000,15/02/2023
+3,Ahmed Bilal,ahmed.bilal@example,03335550101,lahore,41,95000,2023-03-10
+4,Fatima Noor,fatima.noor@example.com,03451239876,Islamabad,,150000,2023-04-05
+5,Usman Tariq,usman.tariq@example.com,12345,LAHORE,29,78000,05-05-2023
+6,Ayesha Malik,ayesha.malik@example.com,03007778899,karachi,31,,2023-06-18
+7,Hassan Javed,hassan.javed@example.com,03123456789,Faisalabad,thirty,67000,2023-07-22
+8,Maryam Aslam,maryam.aslam@example.com,03224567890, Islamabad,26,72000,2023-08-30
+9,Bilal Ahmed,bilal.ahmed@example.com,03339876543,Rawalpindi,38,2500000,2023-09-12
+10,Zainab Tariq,zainab.tariq@example.com,03450001122,Multan,24,54000,2023-10-01
+2,Sara Khan,sara.khan@example.com,03219876543, Karachi ,34,120000,15/02/2023
+11,Omar Farooq,omar.farooq@example.com,03009998877,Peshawar,45,180000,2023-11-19
+12,Hira Shahid,hira.shahid@example.com,03115554433,Quetta,,61000,2023-12-02
+13,Danish Iqbal,danish.iqbal@example.com,03226667788,lahore ,33,99000,2024-01-14
+14,Nimra Saeed,nimra.saeed@example.com,03337778899,Karachi,27,88000,2024-02-08
+15,Shahid Afridi,shahid.afridi@example.com,03448889900,Islamabad,52,210000,2024-03-21
+16,Iqra Batool,iqra.batool@example.com,03001112223,Faisalabad,23,47000,2024-04-09
+17,Waqas Ahmed,waqas.ahmed@example.com,03112223334,Multan,36,,2024-05-16
+18,Noor Fatima,noor.fatima@example.com,03223334445,Rawalpindi,30,105000,2024-06-25
+19,Arslan Khan,arslan.khan@example.com,03334445556,Peshawar,39,134000,2024-07-07
+20,Mahnoor Ali,mahnoor.ali@example.com,03445556667,Quetta,25,58000,2024-08-13
+21,Kamran Aslam,kamran.aslam@example.com,03006667778,Lahore,44,165000,2024-09-28
+22,Anum Zahra,anum.zahra@example.com,03117778889,Karachi,32,92000,2024-10-17
+23,Fahad Mustafa,fahad.mustafa@example.com,03228889990,Islamabad,37,143000,2024-11-30
